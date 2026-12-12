@@ -1,0 +1,35 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import dotenv from 'dotenv';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+// backend/src/config -> gốc dự án
+export const PROJECT_ROOT = path.resolve(__dirname, '../../..');
+
+dotenv.config({ path: path.join(PROJECT_ROOT, '.env') });
+dotenv.config({ path: path.join(PROJECT_ROOT, 'backend/.env') });
+
+function resolveFromRoot(p: string | undefined, fallback: string): string {
+  const target = p && p.trim() ? p.trim() : fallback;
+  return path.isAbsolute(target) ? target : path.resolve(PROJECT_ROOT, target);
+}
+
+const isProd = process.env.NODE_ENV === 'production';
+
+export const env = {
+  nodeEnv: process.env.NODE_ENV || 'development',
+  isProd,
+  port: Number(process.env.PORT || 4000),
+  jwtSecret: process.env.JWT_SECRET || (isProd ? '' : 'trisflix-dev-secret-change-me'),
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN || '30d',
+  sqliteDbPath: resolveFromRoot(process.env.SQLITE_DB_PATH, 'backend/data/trisflix.sqlite'),
+  // Lấy phim công khai từ Internet Archive khi khởi động (tắt: ARCHIVE_SYNC=false)
+  archiveSync: process.env.ARCHIVE_SYNC !== 'false',
+  // Khóa TMDB (miễn phí tại themoviedb.org). Có khóa thì thêm phim hot/poster/trailer từ TMDB.
+  tmdbKey: (process.env.TMDB_API_KEY || '').trim(),
+  archivePerGenre: Math.max(8, Math.min(120, Number(process.env.ARCHIVE_PER_GENRE || 40))),
+};
+
+if (!env.jwtSecret) {
+  throw new Error('FATAL: thiếu JWT_SECRET trong môi trường production.');
+}

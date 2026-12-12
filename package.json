@@ -1,0 +1,19 @@
+{
+  "name": "trisflix",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TRISFLIX — web xem phim phong cách streaming (React + Tailwind + Framer Motion, Express + SQLite).",
+  "scripts": {
+    "install:all": "npm install --prefix backend && npm install --prefix frontend",
+    "dev": "node scripts/dev.mjs",
+    "dev:backend": "npm run dev --prefix backend",
+    "dev:frontend": "npm run dev --prefix frontend",
+    "build": "npm run build --prefix backend && npm run build --prefix frontend",
+    "start": "npm run start --prefix backend",
+    "typecheck": "npm run typecheck --prefix backend && npm run typecheck --prefix frontend",
+    "package:zip": "python3 scripts/package_zip.py"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}
