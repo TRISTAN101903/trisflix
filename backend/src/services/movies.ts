@@ -217,6 +217,14 @@ export function homeFeed() {
     rows.push({ id: 'trending', title: 'Thịnh hành', movies: fullFilms });
   }
 
+  const vn = hydrate(
+    all<MovieRow>(
+      `SELECT ${COLS} FROM movie_lists ml JOIN movies m ON m.id = ml.movie_id
+       WHERE ml.list_id = 'phim-viet' AND m.unplayable = 0 ORDER BY m.popularity DESC LIMIT 20`,
+    ),
+  );
+  if (vn.length >= 2) rows.splice(Math.min(1, rows.length), 0, { id: 'phim-viet', title: 'Phim Việt Nam (chính thức)', movies: vn });
+
   for (const g of listGenres()) {
     const movies = hydrate(
       all<MovieRow>(

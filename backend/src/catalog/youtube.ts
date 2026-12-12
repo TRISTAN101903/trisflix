@@ -30,25 +30,38 @@ export function cleanTitle(t: string): string {
     .trim() || t.trim();
 }
 
-export function parseChannels(spec: string): { name: string; genre: string }[] {
+/** "tên:thểloại:hàng" — hàng (tuỳ chọn) là hàng riêng trên trang chủ, ví dụ phim-viet */
+export function parseChannels(spec: string): { name: string; genre: string; list?: string }[] {
   return spec
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean)
     .map((s) => {
-      const [name, genre] = s.split(':');
-      return { name: name.trim().replace(/^@/, ''), genre: (genre || 'chinh-kich').trim() };
+      const [name, genre, list] = s.split(':');
+      return { name: name.trim().replace(/^@/, ''), genre: (genre || 'chinh-kich').trim(), list: list?.trim() || undefined };
     });
+}
+
+function norm(s: string): string {
+  return s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/gi, 'd')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
 }
 
 async function resolveChannelId(name: string): Promise<string | null> {
   if (/^UC[\w-]{22}$/.test(name)) return name;
   const byHandle = (await yt('/channels', { part: 'id', forHandle: `@${name}` })) as { items?: { id: string }[] };
   if (byHandle.items?.[0]?.id) return byHandle.items[0].id;
-  const found = (await yt('/search', { part: 'snippet', type: 'channel', q: name, maxResults: '1' })) as {
-    items?: { id?: { channelId?: string } }[];
+  // Tìm theo tên: chỉ nhận kênh có tên trùng khớp (tránh nhầm sang kênh giả mạo cùng chủ đề)
+  const found = (await yt('/search', { part: 'snippet', type: 'channel', q: name, maxResults: '5' })) as {
+    items?: { id?: { channelId?: string }; snippet?: { channelTitle?: string; title?: string } }[];
   };
-  return found.items?.[0]?.id?.channelId ?? null;
+  const want = norm(name);
+  const hit = (found.items || []).find((i) => norm(i.snippet?.channelTitle || i.snippet?.title || '') === want);
+  return hit?.id?.channelId ?? null;
 }
 
 interface VideoItem {
@@ -92,7 +105,7 @@ export async function syncYoutube(): Promise<{ added: number; errors: number }> 
           };
           transaction(() => {
             for (const v of vids.items || []) {
-              if (insertVideo(v, ch.genre)) added += 1;
+              if (insertVideo(v, ch.genre, ch.list)) added += 1;
             }
           });
         }
@@ -107,7 +120,7 @@ export async function syncYoutube(): Promise<{ added: number; errors: number }> 
   return { added, errors };
 }
 
-function insertVideo(v: VideoItem, genre: string): boolean {
+function insertVideo(v: VideoItem, genre: string, list?: string): boolean {
   if (!v.id || !/^[A-Za-z0-9_-]{6,20}$/.test(v.id)) return false;
   if (!v.status?.embeddable || v.status.privacyStatus !== 'public') return false;
   if (v.snippet?.liveBroadcastContent && v.snippet.liveBroadcastContent !== 'none') return false;
@@ -136,5 +149,6 @@ function insertVideo(v: VideoItem, genre: string): boolean {
     ],
   );
   run('INSERT OR IGNORE INTO movie_genres (movie_id, genre_id) VALUES (?, ?)', [id, genre]);
+  if (list) run('INSERT OR REPLACE INTO movie_lists (movie_id, list_id, rank) VALUES (?, ?, 0)', [id, list]);
   return true;
 }

@@ -32,7 +32,7 @@ export const env = {
   // Danh sách kênh: "tênkênh:thểloại" ngăn bằng dấu phẩy. Tên = handle (không cần @) hoặc mã kênh UC...
   youtubeChannels:
     process.env.YOUTUBE_CHANNELS ||
-    'MovieCentral:hanh-dong,HorrorCentral:kinh-di,SFCentral:vien-tuong,BarbarellaXScienceFictionMovies:vien-tuong,PizzaFlix:hai,TerrorfilmsNet1031:kinh-di,UCi8ULgKx5Mnba_Y3-6hV2FQ:chinh-kich,UCYauDsl-rswjQGpA0_-Z9Pw:hanh-dong',
+    'MovieCentral:hanh-dong,HorrorCentral:kinh-di,SFCentral:vien-tuong,BarbarellaXScienceFictionMovies:vien-tuong,PizzaFlix:hai,TerrorfilmsNet1031:kinh-di,UCi8ULgKx5Mnba_Y3-6hV2FQ:chinh-kich,UCYauDsl-rswjQGpA0_-Z9Pw:hanh-dong,Kho phim Việt:chinh-kich:phim-viet,Viện phim Việt Nam:chinh-kich:phim-viet',
   archivePerGenre: Math.max(8, Math.min(120, Number(process.env.ARCHIVE_PER_GENRE || 40))),
 };
 
