@@ -2,6 +2,7 @@ import { createApp } from './app.js';
 import { syncArchive } from './catalog/archive.js';
 import { seedBlender, seedGenres, movieCount } from './catalog/seed.js';
 import { syncTmdb, tmdbEnabled } from './catalog/tmdb.js';
+import { syncYoutube, youtubeEnabled } from './catalog/youtube.js';
 import { env } from './config/env.js';
 import { getDb } from './db/connection.js';
 
@@ -27,6 +28,11 @@ function start() {
         .catch((e) => console.warn('[TRISFLIX] Bỏ qua TMDB:', (e as Error).message));
     } else {
       console.log('[TRISFLIX] Chưa có TMDB_API_KEY: chỉ dùng phim Internet Archive + Blender.');
+    }
+    if (youtubeEnabled()) {
+      await syncYoutube()
+        .then((s) => console.log(`[TRISFLIX] YouTube xong: +${s.added} phim, ${s.errors} lỗi, tổng ${movieCount()}`))
+        .catch((e) => console.warn('[TRISFLIX] Bỏ qua YouTube:', (e as Error).message));
     }
     if (env.archiveSync) {
       await syncArchive()

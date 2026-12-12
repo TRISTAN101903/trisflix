@@ -101,7 +101,7 @@ export default function WatchPage() {
           <ArrowLeft size={20} />
         </button>
         <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/70 px-4 py-1 text-xs text-white/70">
-          Trailer · {detail.movie.title}
+          {detail.movie.kind === 'film' ? 'Phim' : 'Trailer'} · {detail.movie.title}
         </p>
       </div>
     );

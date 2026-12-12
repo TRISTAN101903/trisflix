@@ -6,6 +6,7 @@ import helmet from 'helmet';
 import { isSyncing } from './catalog/archive.js';
 import { movieCount } from './catalog/seed.js';
 import { tmdbEnabled } from './catalog/tmdb.js';
+import { youtubeEnabled } from './catalog/youtube.js';
 import { PROJECT_ROOT } from './config/env.js';
 import authRoutes from './routes/auth.js';
 import catalogRoutes from './routes/catalog.js';
@@ -19,7 +20,7 @@ export function createApp() {
   app.use(express.json({ limit: '100kb' }));
 
   app.get('/api/health', (_req, res) => {
-    res.json({ status: 'ok', app: 'TRISFLIX', movies: movieCount(), tmdb: tmdbEnabled(), syncing: isSyncing(), time: new Date().toISOString() });
+    res.json({ status: 'ok', app: 'TRISFLIX', movies: movieCount(), tmdb: tmdbEnabled(), youtube: youtubeEnabled(), syncing: isSyncing(), time: new Date().toISOString() });
   });
 
   app.use('/api/auth', authRoutes);

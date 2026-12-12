@@ -1,0 +1,140 @@
+import { env } from '../config/env.js';
+import { run, transaction } from '../db/connection.js';
+
+const API = 'https://www.googleapis.com/youtube/v3';
+const MIN_SECONDS = 60 * 60; // chỉ lấy video dài từ 60 phút (phim thật, không phải clip/trailer)
+
+export function youtubeEnabled(): boolean {
+  return !!env.youtubeKey;
+}
+
+async function yt(path: string, params: Record<string, string>): Promise<unknown> {
+  const p = new URLSearchParams({ ...params, key: env.youtubeKey });
+  const res = await fetch(`${API}${path}?${p.toString()}`, { signal: AbortSignal.timeout(20000) });
+  if (!res.ok) throw new Error(`YouTube HTTP ${res.status}`);
+  return res.json();
+}
+
+export function parseIsoDuration(d: string | undefined): number {
+  const m = (d || '').match(/^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);
+  if (!m) return 0;
+  return Number(m[1] || 0) * 86400 + Number(m[2] || 0) * 3600 + Number(m[3] || 0) * 60 + Number(m[4] || 0);
+}
+
+export function cleanTitle(t: string): string {
+  return t
+    .replace(/[\(\[]\s*(full|complete)?\s*(movie|film)[^\)\]]*[\)\]]/gi, '')
+    .replace(/\s*[\|\-–—:]\s*(full|complete)\s*(length\s*)?(movie|film).*$/i, '')
+    .replace(/\s*(full|complete)\s*(length\s*)?(movie|film)\s*(in\s*)?(hd|english)?\s*$/i, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim() || t.trim();
+}
+
+export function parseChannels(spec: string): { name: string; genre: string }[] {
+  return spec
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((s) => {
+      const [name, genre] = s.split(':');
+      return { name: name.trim().replace(/^@/, ''), genre: (genre || 'chinh-kich').trim() };
+    });
+}
+
+async function resolveChannelId(name: string): Promise<string | null> {
+  if (/^UC[\w-]{22}$/.test(name)) return name;
+  const byHandle = (await yt('/channels', { part: 'id', forHandle: `@${name}` })) as { items?: { id: string }[] };
+  if (byHandle.items?.[0]?.id) return byHandle.items[0].id;
+  const found = (await yt('/search', { part: 'snippet', type: 'channel', q: name, maxResults: '1' })) as {
+    items?: { id?: { channelId?: string } }[];
+  };
+  return found.items?.[0]?.id?.channelId ?? null;
+}
+
+interface VideoItem {
+  id: string;
+  snippet?: {
+    title?: string;
+    description?: string;
+    channelTitle?: string;
+    liveBroadcastContent?: string;
+    thumbnails?: Record<string, { url: string } | undefined>;
+  };
+  contentDetails?: { duration?: string };
+  status?: { embeddable?: boolean; privacyStatus?: string };
+  statistics?: { viewCount?: string };
+}
+
+export async function syncYoutube(): Promise<{ added: number; errors: number }> {
+  if (!youtubeEnabled()) return { added: 0, errors: 0 };
+  let added = 0;
+  let errors = 0;
+  for (const ch of parseChannels(env.youtubeChannels)) {
+    try {
+      const channelId = await resolveChannelId(ch.name);
+      if (!channelId) {
+        console.warn(`[TRISFLIX] YouTube: không tìm thấy kênh ${ch.name}`);
+        continue;
+      }
+      const uploads = `UU${channelId.slice(2)}`;
+      let pageToken = '';
+      for (let page = 0; page < 3; page++) {
+        const params: Record<string, string> = { part: 'contentDetails', playlistId: uploads, maxResults: '50' };
+        if (pageToken) params.pageToken = pageToken;
+        const list = (await yt('/playlistItems', params)) as {
+          items?: { contentDetails?: { videoId?: string } }[];
+          nextPageToken?: string;
+        };
+        const ids = (list.items || []).map((i) => i.contentDetails?.videoId).filter((x): x is string => !!x);
+        if (ids.length) {
+          const vids = (await yt('/videos', { part: 'snippet,contentDetails,status,statistics', id: ids.join(',') })) as {
+            items?: VideoItem[];
+          };
+          transaction(() => {
+            for (const v of vids.items || []) {
+              if (insertVideo(v, ch.genre)) added += 1;
+            }
+          });
+        }
+        if (!list.nextPageToken) break;
+        pageToken = list.nextPageToken;
+      }
+    } catch (err) {
+      errors += 1;
+      console.warn(`[TRISFLIX] YouTube bỏ qua kênh ${ch.name}:`, (err as Error).message);
+    }
+  }
+  return { added, errors };
+}
+
+function insertVideo(v: VideoItem, genre: string): boolean {
+  if (!v.id || !/^[A-Za-z0-9_-]{6,20}$/.test(v.id)) return false;
+  if (!v.status?.embeddable || v.status.privacyStatus !== 'public') return false;
+  if (v.snippet?.liveBroadcastContent && v.snippet.liveBroadcastContent !== 'none') return false;
+  if (parseIsoDuration(v.contentDetails?.duration) < MIN_SECONDS) return false;
+  const title = cleanTitle(v.snippet?.title || '');
+  if (!title) return false;
+  const th = v.snippet?.thumbnails || {};
+  const img = (th.maxres || th.standard || th.high || th.medium)?.url || `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`;
+  const mins = Math.round(parseIsoDuration(v.contentDetails?.duration) / 60);
+  const overview = (v.snippet?.description || '').replace(/\s+/g, ' ').trim().slice(0, 600);
+  const id = `yt-${v.id}`;
+  run(
+    `INSERT INTO movies (id, title, year, overview, poster, backdrop, source, source_ref, runtime_min, popularity, credit)
+     VALUES (?, ?, NULL, ?, ?, ?, 'youtube', ?, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET title = excluded.title, popularity = excluded.popularity, poster = excluded.poster, backdrop = excluded.backdrop`,
+    [
+      id,
+      title,
+      overview,
+      img,
+      img,
+      v.id,
+      mins,
+      Math.round(Number(v.statistics?.viewCount || 0) / 10),
+      `Kênh YouTube “${v.snippet?.channelTitle || ''}” — phát bằng trình phát nhúng chính thức của YouTube`,
+    ],
+  );
+  run('INSERT OR IGNORE INTO movie_genres (movie_id, genre_id) VALUES (?, ?)', [id, genre]);
+  return true;
+}

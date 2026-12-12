@@ -75,7 +75,9 @@ export function hydrate(rows: MovieRow[], full = false): MovieDto[] {
         ? `https://archive.org/details/${r.source_ref}`
         : r.source === 'tmdb'
           ? `https://www.themoviedb.org/movie/${r.source_ref}`
-          : null,
+          : r.source === 'youtube'
+            ? `https://www.youtube.com/watch?v=${r.source_ref}`
+            : null,
     rating: r.rating ? Math.round(r.rating * 10) / 10 : null,
     kind: r.source === 'tmdb' ? 'trailer' : 'film',
     trailer: !!r.trailer_key,

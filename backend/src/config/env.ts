@@ -27,6 +27,12 @@ export const env = {
   archiveSync: process.env.ARCHIVE_SYNC !== 'false',
   // Khóa TMDB (miễn phí tại themoviedb.org). Có khóa thì thêm phim hot/poster/trailer từ TMDB.
   tmdbKey: (process.env.TMDB_API_KEY || '').trim(),
+  // Khóa YouTube Data API (miễn phí) để lấy phim full từ các kênh phim miễn phí chính thức.
+  youtubeKey: (process.env.YOUTUBE_API_KEY || '').trim(),
+  // Danh sách kênh: "tênkênh:thểloại" ngăn bằng dấu phẩy. Tên = handle (không cần @) hoặc mã kênh UC...
+  youtubeChannels:
+    process.env.YOUTUBE_CHANNELS ||
+    'MovieCentral:hanh-dong,HorrorCentral:kinh-di,SFCentral:vien-tuong,BarbarellaXScienceFictionMovies:vien-tuong,PizzaFlix:hai,TerrorfilmsNet1031:kinh-di,UCi8ULgKx5Mnba_Y3-6hV2FQ:chinh-kich,UCYauDsl-rswjQGpA0_-Z9Pw:hanh-dong',
   archivePerGenre: Math.max(8, Math.min(120, Number(process.env.ARCHIVE_PER_GENRE || 40))),
 };
 

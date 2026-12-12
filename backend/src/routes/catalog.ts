@@ -77,6 +77,10 @@ router.get('/movies/:id/source', async (req, res) => {
       res.json({ kind: 'youtube', key: row.trailer_key });
       return;
     }
+    if (row.source === 'youtube') {
+      res.json({ kind: 'youtube', key: row.source_ref });
+      return;
+    }
     const src = await resolvePlayable(row.id);
     if (!src) {
       res.status(404).json({ error: 'Phim này hiện chưa có bản xem trực tiếp.' });
