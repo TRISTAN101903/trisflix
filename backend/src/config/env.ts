@@ -33,6 +33,11 @@ export const env = {
   youtubeChannels:
     process.env.YOUTUBE_CHANNELS ||
     'MovieCentral:hanh-dong,HorrorCentral:kinh-di,SFCentral:vien-tuong,BarbarellaXScienceFictionMovies:vien-tuong,PizzaFlix:hai,TerrorfilmsNet1031:kinh-di,UCi8ULgKx5Mnba_Y3-6hV2FQ:chinh-kich,UCYauDsl-rswjQGpA0_-Z9Pw:hanh-dong,Kho phim Việt:chinh-kich:phim-viet,Viện phim Việt Nam:chinh-kich:phim-viet',
+  // Tìm phim full theo chủ đề trên YouTube (chỉ video bật giấy phép Creative Commons, cho nhúng, dài trên 60 phút).
+  // Định dạng: "từ khóa:thểloại:hàng", ngăn bằng dấu phẩy.
+  youtubeSearches:
+    process.env.YOUTUBE_SEARCHES ||
+    'full movie:chinh-kich,full movie action:hanh-dong,full movie horror:kinh-di,full movie comedy:hai,full movie science fiction:vien-tuong,full movie animation:hoat-hinh,full movie romance:lang-man,phim Việt Nam full:chinh-kich:phim-viet,phim hành động full:hanh-dong,phim hài full:hai,phim kinh dị full:kinh-di',
   archivePerGenre: Math.max(8, Math.min(120, Number(process.env.ARCHIVE_PER_GENRE || 40))),
 };
 

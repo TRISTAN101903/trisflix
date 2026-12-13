@@ -117,6 +117,44 @@ export async function syncYoutube(): Promise<{ added: number; errors: number }> 
       console.warn(`[TRISFLIX] YouTube bỏ qua kênh ${ch.name}:`, (err as Error).message);
     }
   }
+  const s = await syncSearches();
+  return { added: added + s.added, errors: errors + s.errors };
+}
+
+/** Tìm theo chủ đề: chỉ video Creative Commons, cho nhúng, dài, bật chế độ an toàn. */
+async function syncSearches(): Promise<{ added: number; errors: number }> {
+  let added = 0;
+  let errors = 0;
+  for (const s of parseChannels(env.youtubeSearches)) {
+    try {
+      const params: Record<string, string> = {
+        part: 'snippet',
+        type: 'video',
+        videoLicense: 'creativeCommon',
+        videoEmbeddable: 'true',
+        videoDuration: 'long',
+        safeSearch: 'strict',
+        q: s.name,
+        maxResults: '50',
+      };
+      if (/phim|việt/i.test(s.name)) {
+        params.relevanceLanguage = 'vi';
+        params.regionCode = 'VN';
+      }
+      const found = (await yt('/search', params)) as { items?: { id?: { videoId?: string } }[] };
+      const ids = (found.items || []).map((i) => i.id?.videoId).filter((x): x is string => !!x);
+      if (!ids.length) continue;
+      const vids = (await yt('/videos', { part: 'snippet,contentDetails,status,statistics', id: ids.join(',') })) as {
+        items?: VideoItem[];
+      };
+      transaction(() => {
+        for (const v of vids.items || []) if (insertVideo(v, s.genre, s.list)) added += 1;
+      });
+    } catch (err) {
+      errors += 1;
+      console.warn(`[TRISFLIX] YouTube bỏ qua tìm kiếm "${s.name}":`, (err as Error).message);
+    }
+  }
   return { added, errors };
 }
 
