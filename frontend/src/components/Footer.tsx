@@ -19,7 +19,7 @@ export default function Footer() {
       </div>
       <p className="mt-5 max-w-3xl leading-relaxed">
         Phim “Full” đến từ các kho phim công khai: Internet Archive (phạm vi công cộng / giấy phép mở) và phim mở của
-        Blender Foundation (CC BY), cùng phim full từ các kênh YouTube phim miễn phí (phát bằng trình phát nhúng của YouTube). Phim “Trailer” hiển thị thông tin và trailer từ TMDB. Sản phẩm này dùng TMDB API
+        Blender Foundation (CC BY), cùng phim full từ các kênh YouTube phim miễn phí (phát bằng trình phát nhúng của YouTube). Phim “Trailer” hiển thị thông tin và trailer từ TMDB và Apple iTunes Store. Sản phẩm này dùng TMDB API
         nhưng không được TMDB xác nhận hay chứng nhận.
       </p>
       <p className="mt-3">© {new Date().getFullYear()} TRISFLIX</p>

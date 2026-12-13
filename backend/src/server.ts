@@ -2,6 +2,7 @@ import { createApp } from './app.js';
 import { syncArchive } from './catalog/archive.js';
 import { seedBlender, seedGenres, movieCount } from './catalog/seed.js';
 import { syncTmdb, tmdbEnabled } from './catalog/tmdb.js';
+import { syncItunes } from './catalog/itunes.js';
 import { syncYoutube, youtubeEnabled } from './catalog/youtube.js';
 import { env } from './config/env.js';
 import { getDb } from './db/connection.js';
@@ -22,6 +23,9 @@ function start() {
   });
 
   const syncAll = async () => {
+    void syncItunes()
+      .then((s) => console.log(`[TRISFLIX] iTunes xong: +${s.added} phim, ${s.errors} lỗi, tổng ${movieCount()}`))
+      .catch((e) => console.warn('[TRISFLIX] Bỏ qua iTunes:', (e as Error).message));
     if (tmdbEnabled()) {
       await syncTmdb()
         .then((s) => console.log(`[TRISFLIX] TMDB xong: +${s.added} phim, ${s.errors} lỗi, tổng ${movieCount()}`))

@@ -38,6 +38,8 @@ export const env = {
   youtubeSearches:
     process.env.YOUTUBE_SEARCHES ||
     'full movie:chinh-kich,full movie action:hanh-dong,full movie horror:kinh-di,full movie comedy:hai,full movie science fiction:vien-tuong,full movie animation:hoat-hinh,full movie romance:lang-man,phim Việt Nam full:chinh-kich:phim-viet,phim hành động full:hanh-dong,phim hài full:hai,phim kinh dị full:kinh-di',
+  // Lấy trailer phim hiện đại nổi tiếng từ Apple iTunes Store (không cần khóa). Tắt: ITUNES_SYNC=false
+  itunesSync: process.env.ITUNES_SYNC !== 'false',
   archivePerGenre: Math.max(8, Math.min(120, Number(process.env.ARCHIVE_PER_GENRE || 40))),
 };
 

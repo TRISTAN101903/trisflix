@@ -126,7 +126,7 @@ export default function MovieDetailPage() {
               {m.credit && <p>{m.credit}</p>}
               {m.sourceUrl && (
                 <a href={m.sourceUrl} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 hover:text-white/70">
-                  Trang nguồn <ExternalLink size={12} />
+                  {m.sourceUrl.includes('apple.com') ? 'Trang Apple (thông tin & trailer)' : 'Trang nguồn'} <ExternalLink size={12} />
                 </a>
               )}
             </div>

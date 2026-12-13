@@ -77,10 +77,12 @@ export function hydrate(rows: MovieRow[], full = false): MovieDto[] {
           ? `https://www.themoviedb.org/movie/${r.source_ref}`
           : r.source === 'youtube'
             ? `https://www.youtube.com/watch?v=${r.source_ref}`
-            : null,
+            : r.source === 'itunes'
+              ? `https://itunes.apple.com/us/movie/id${r.source_ref}`
+              : null,
     rating: r.rating ? Math.round(r.rating * 10) / 10 : null,
-    kind: r.source === 'tmdb' ? 'trailer' : 'film',
-    trailer: !!r.trailer_key,
+    kind: r.source === 'tmdb' || r.source === 'itunes' ? 'trailer' : 'film',
+    trailer: !!r.trailer_key || r.source === 'itunes',
   }));
 }
 
@@ -114,8 +116,8 @@ export function listMovies(opts: ListOpts) {
     join = 'JOIN movie_genres mgf ON mgf.movie_id = m.id AND mgf.genre_id = ?';
     joinParams.push(opts.genre);
   }
-  if (opts.kind === 'film') where.push("m.source <> 'tmdb'");
-  else if (opts.kind === 'trailer') where.push("m.source = 'tmdb'");
+  if (opts.kind === 'film') where.push("m.source NOT IN ('tmdb', 'itunes')");
+  else if (opts.kind === 'trailer') where.push("m.source IN ('tmdb', 'itunes')");
   const q = (opts.q || '').trim().slice(0, 80);
   let order = 'm.popularity DESC, m.title ASC';
   const orderParams: (string | number)[] = [];
@@ -163,6 +165,7 @@ export interface HomeRow {
 
 const LIST_TITLES: [string, string][] = [
   ['tmdb-trending', 'Hot tuần này'],
+  ['itunes-hot', 'Phim hiện đại nổi tiếng'],
   ['tmdb-now', 'Đang chiếu rạp'],
   ['tmdb-top', 'Đánh giá cao nhất'],
   ['tmdb-popular', 'Được xem nhiều'],
@@ -185,7 +188,7 @@ export function homeFeed() {
 
   const fullFilms = hydrate(
     all<MovieRow>(
-      `SELECT ${COLS} FROM movies m WHERE m.unplayable = 0 AND m.source <> 'tmdb' ORDER BY m.popularity DESC LIMIT 20`,
+      `SELECT ${COLS} FROM movies m WHERE m.unplayable = 0 AND m.source NOT IN ('tmdb', 'itunes') ORDER BY m.popularity DESC LIMIT 20`,
     ),
   );
 
@@ -199,10 +202,22 @@ export function homeFeed() {
       ),
     );
   }
+  if (hero.length < 4) {
+    hero = [
+      ...hero,
+      ...hydrate(
+        all<MovieRow>(
+          `SELECT ${COLS} FROM movie_lists ml JOIN movies m ON m.id = ml.movie_id
+           WHERE ml.list_id = 'itunes-hot' AND m.poster IS NOT NULL ORDER BY ml.rank LIMIT ?`,
+          [4 - hero.length],
+        ),
+      ),
+    ];
+  }
   const need = 6 - hero.length;
   const full = hydrate(
     all<MovieRow>(
-      `SELECT ${COLS} FROM movies m WHERE m.unplayable = 0 AND m.source <> 'tmdb' AND m.poster IS NOT NULL
+      `SELECT ${COLS} FROM movies m WHERE m.unplayable = 0 AND m.source NOT IN ('tmdb', 'itunes') AND m.poster IS NOT NULL
        ORDER BY m.featured DESC, m.popularity DESC LIMIT ?`,
       [hasTmdb ? Math.min(2, need) : need],
     ),

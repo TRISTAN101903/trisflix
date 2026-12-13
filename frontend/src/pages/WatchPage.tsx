@@ -41,7 +41,8 @@ export default function WatchPage() {
 
   const onProgress = useCallback(
     (position: number, duration: number) => {
-      if (!user || !Number.isFinite(position) || !Number.isFinite(duration) || duration <= 0) return;
+      if (!user || detail?.movie.kind === 'trailer') return;
+      if (!Number.isFinite(position) || !Number.isFinite(duration) || duration <= 0) return;
       // tránh gửi dồn dập
       if (Date.now() - lastSent.current < 1500) return;
       lastSent.current = Date.now();
@@ -51,7 +52,7 @@ export default function WatchPage() {
         keepalive: true,
       }).catch(() => undefined);
     },
-    [user, id],
+    [user, id, detail],
   );
 
   const back = () => {
