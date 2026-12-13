@@ -1,6 +1,6 @@
 import { createApp } from './app.js';
 import { syncArchive } from './catalog/archive.js';
-import { seedBlender, seedGenres, movieCount } from './catalog/seed.js';
+import { seedBlender, seedGenres, movieCount, purgeOld } from './catalog/seed.js';
 import { syncTmdb, tmdbEnabled } from './catalog/tmdb.js';
 import { syncItunes } from './catalog/itunes.js';
 import { syncYoutube, youtubeEnabled } from './catalog/youtube.js';
@@ -11,6 +11,8 @@ function start() {
   getDb();
   seedGenres();
   seedBlender();
+  const purged = purgeOld(env.youtubeMinYear, !env.archiveSync);
+  if (purged) console.log(`[TRISFLIX] Đã dọn ${purged} phim cũ`);
 
   const app = createApp();
   const server = app.listen(env.port, () => {
@@ -31,7 +33,7 @@ function start() {
         .then((s) => console.log(`[TRISFLIX] TMDB xong: +${s.added} phim, ${s.errors} lỗi, tổng ${movieCount()}`))
         .catch((e) => console.warn('[TRISFLIX] Bỏ qua TMDB:', (e as Error).message));
     } else {
-      console.log('[TRISFLIX] Chưa có TMDB_API_KEY: chỉ dùng phim Internet Archive + Blender.');
+      console.log('[TRISFLIX] Chưa có TMDB_READ_ACCESS_TOKEN: chỉ dùng trailer Apple iTunes + YouTube + Blender.');
     }
     if (youtubeEnabled()) {
       await syncYoutube()

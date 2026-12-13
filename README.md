@@ -25,7 +25,8 @@ New + → Blueprint → chọn repo (dùng `render.yaml`).
 | `JWT_SECRET` | khóa đăng nhập (Render tự sinh) |
 | `TMDB_READ_ACCESS_TOKEN` | **API Read Access Token (v4) của TMDB**, ưu tiên dùng (gửi qua `Authorization: Bearer`, chỉ ở backend). Chỉ đặt trong Render → Environment hoặc file `.env` (đã bị git bỏ qua), không ghi vào code |
 | `TMDB_API_KEY` | khóa TMDB (API Key v3 hoặc API Read Access Token) |
-| `ARCHIVE_SYNC=false` | tắt tự lấy phim từ Internet Archive (chỉ còn 4 phim Blender) |
+| `ARCHIVE_SYNC=true` | bật lại phim cũ từ Internet Archive (mặc định TẮT) |
+| `YOUTUBE_MIN_YEAR` | chỉ nhận phim YouTube sản xuất từ năm này (mặc định 2005) |
 | `ARCHIVE_PER_GENRE` | số phim mỗi thể loại (mặc định 40) |
 | `SQLITE_DB_PATH` | đường dẫn file database |
 

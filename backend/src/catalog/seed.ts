@@ -96,6 +96,16 @@ export function seedBlender(): void {
   });
 }
 
+/** Dọn phim cũ: bỏ phim Internet Archive (nếu đã tắt) và phim YouTube có năm sản xuất cũ hơn mốc. */
+export function purgeOld(minYear: number, dropArchive: boolean): number {
+  let n = 0;
+  transaction(() => {
+    if (dropArchive) n += Number(run("DELETE FROM movies WHERE source = 'archive'").changes || 0);
+    n += Number(run("DELETE FROM movies WHERE source = 'youtube' AND year IS NOT NULL AND year < ?", [minYear]).changes || 0);
+  });
+  return n;
+}
+
 export function movieCount(): number {
   return one<{ c: number }>('SELECT COUNT(*) AS c FROM movies WHERE unplayable = 0')?.c ?? 0;
 }

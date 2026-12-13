@@ -105,7 +105,7 @@ export async function syncYoutube(): Promise<{ added: number; errors: number }> 
           };
           transaction(() => {
             for (const v of vids.items || []) {
-              if (insertVideo(v, ch.genre, ch.list)) added += 1;
+              if (insertVideo(v, ch.genre, ch.list, false)) added += 1;
             }
           });
         }
@@ -148,7 +148,7 @@ async function syncSearches(): Promise<{ added: number; errors: number }> {
         items?: VideoItem[];
       };
       transaction(() => {
-        for (const v of vids.items || []) if (insertVideo(v, s.genre, s.list)) added += 1;
+        for (const v of vids.items || []) if (insertVideo(v, s.genre, s.list, true)) added += 1;
       });
     } catch (err) {
       errors += 1;
@@ -158,12 +158,50 @@ async function syncSearches(): Promise<{ added: number; errors: number }> {
   return { added, errors };
 }
 
-function insertVideo(v: VideoItem, genre: string, list?: string): boolean {
+/** Đoán năm sản xuất từ tiêu đề (ưu tiên "(2019)"), rồi tới mô tả. Không đoán được thì trả về null. */
+export function guessYear(title: string, desc: string): number | null {
+  const paren = title.match(/[\(\[]\s*(19\d{2}|20[0-2]\d)\s*[\)\]]/);
+  if (paren) return Number(paren[1]);
+  const tail = title.match(/(?:^|\s)(19\d{2}|20[0-2]\d)\s*$/);
+  if (tail) return Number(tail[1]);
+  const d1 = desc.match(/(?:©|\(c\)|copyright|release[ds]?(?: date| in| on)?|year|năm)\W{0,3}(?:[A-Za-z]{3,9}\.? \d{1,2},? )?(19\d{2}|20[0-2]\d)/i);
+  if (d1) return Number(d1[1]);
+  const d2 = desc.match(/\((19\d{2}|20[0-2]\d)\)/);
+  return d2 ? Number(d2[1]) : null;
+}
+
+const GENRE_WORDS: [string, RegExp][] = [
+  ['kinh-di', /\b(horror|zombie|ghost|haunt\w*|demon\w*|slasher|terror|possess\w*|kinh dị)\b/i],
+  ['hoat-hinh', /\b(animated|animation|cartoon|hoạt hình)\b/i],
+  ['vien-tuong', /\b(sci-?fi|science fiction|alien\w*|spaceship|robot\w*|futuristic|viễn tưởng)\b/i],
+  ['hai', /\b(comedy|comedic|funny|rom-?com|hài)\b/i],
+  ['lang-man', /\b(romance|romantic|love story|tình yêu|lãng mạn)\b/i],
+  ['hinh-su', /\b(crime|detective|thriller|murder|mystery|serial killer|heist|mafia)\b/i],
+  ['chien-tranh', /\b(world war|soldiers?|battlefield|chiến tranh)\b/i],
+  ['tai-lieu', /\b(documentary|tài liệu)\b/i],
+  ['gia-tuong', /\b(fantasy|wizard|dragon\w*|sorcer\w*)\b/i],
+  ['gia-dinh', /\b(family|kids|children)\b/i],
+  ['hanh-dong', /\b(action|martial arts|assassin|hành động|mercenar\w*|fight\w*)\b/i],
+];
+
+/** Đoán thể loại từ tiêu đề + đầu mô tả; không khớp thì dùng thể loại của kênh. */
+export function guessGenre(title: string, desc: string, fallback: string): string {
+  const text = `${title} ${desc.slice(0, 300)}`;
+  for (const [g, re] of GENRE_WORDS) if (re.test(text)) return g;
+  return fallback;
+}
+
+function insertVideo(v: VideoItem, genre: string, list?: string, strictYear = false): boolean {
   if (!v.id || !/^[A-Za-z0-9_-]{6,20}$/.test(v.id)) return false;
   if (!v.status?.embeddable || v.status.privacyStatus !== 'public') return false;
   if (v.snippet?.liveBroadcastContent && v.snippet.liveBroadcastContent !== 'none') return false;
   if (parseIsoDuration(v.contentDetails?.duration) < MIN_SECONDS) return false;
-  const title = cleanTitle(v.snippet?.title || '');
+  const rawTitle = v.snippet?.title || '';
+  const rawDesc = (v.snippet?.description || '').replace(/\s+/g, ' ').trim();
+  const year = guessYear(rawTitle, rawDesc);
+  if (year !== null && year < env.youtubeMinYear) return false; // phim cũ: bỏ
+  if (year === null && strictYear) return false; // tìm kiếm chung: không rõ năm thì bỏ
+  const title = cleanTitle(rawTitle).replace(/\s*[\(\[]\s*(?:19|20)\d{2}\s*[\)\]]/g, '').trim();
   if (!title) return false;
   const th = v.snippet?.thumbnails || {};
   const img = (th.maxres || th.standard || th.high || th.medium)?.url || `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`;
@@ -172,11 +210,12 @@ function insertVideo(v: VideoItem, genre: string, list?: string): boolean {
   const id = `yt-${v.id}`;
   run(
     `INSERT INTO movies (id, title, year, overview, poster, backdrop, source, source_ref, runtime_min, popularity, credit)
-     VALUES (?, ?, NULL, ?, ?, ?, 'youtube', ?, ?, ?, ?)
-     ON CONFLICT(id) DO UPDATE SET title = excluded.title, popularity = excluded.popularity, poster = excluded.poster, backdrop = excluded.backdrop`,
+     VALUES (?, ?, ?, ?, ?, ?, 'youtube', ?, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET title = excluded.title, year = excluded.year, popularity = excluded.popularity, poster = excluded.poster, backdrop = excluded.backdrop`,
     [
       id,
       title,
+      year,
       overview,
       img,
       img,
@@ -186,7 +225,7 @@ function insertVideo(v: VideoItem, genre: string, list?: string): boolean {
       `Kênh YouTube “${v.snippet?.channelTitle || ''}” — phát bằng trình phát nhúng chính thức của YouTube`,
     ],
   );
-  run('INSERT OR IGNORE INTO movie_genres (movie_id, genre_id) VALUES (?, ?)', [id, genre]);
+  run('INSERT OR IGNORE INTO movie_genres (movie_id, genre_id) VALUES (?, ?)', [id, list ? genre : guessGenre(title, rawDesc, genre)]);
   if (list) run('INSERT OR REPLACE INTO movie_lists (movie_id, list_id, rank) VALUES (?, ?, 0)', [id, list]);
   return true;
 }

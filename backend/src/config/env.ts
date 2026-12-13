@@ -23,8 +23,10 @@ export const env = {
   jwtSecret: process.env.JWT_SECRET || (isProd ? '' : 'trisflix-dev-secret-change-me'),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '30d',
   sqliteDbPath: resolveFromRoot(process.env.SQLITE_DB_PATH, 'backend/data/trisflix.sqlite'),
-  // Lấy phim công khai từ Internet Archive khi khởi động (tắt: ARCHIVE_SYNC=false)
-  archiveSync: process.env.ARCHIVE_SYNC !== 'false',
+  // Phim cũ từ Internet Archive: mặc định TẮT (bật lại: ARCHIVE_SYNC=true)
+  archiveSync: process.env.ARCHIVE_SYNC === 'true',
+  // Chỉ nhận phim YouTube sản xuất từ năm này trở đi (khi đoán được năm từ tiêu đề/mô tả)
+  youtubeMinYear: Math.max(1950, Math.min(2030, Number(process.env.YOUTUBE_MIN_YEAR || 2005))),
   // API Read Access Token (v4) của TMDB: dùng qua Authorization: Bearer, chỉ ở backend. ĐẶT TRONG BIẾN MÔI TRƯỜNG, KHÔNG GHI VÀO CODE.
   tmdbReadToken: (process.env.TMDB_READ_ACCESS_TOKEN || '').trim(),
   // Khóa TMDB (miễn phí tại themoviedb.org). Có khóa thì thêm phim hot/poster/trailer từ TMDB.
@@ -34,7 +36,7 @@ export const env = {
   // Danh sách kênh: "tênkênh:thểloại" ngăn bằng dấu phẩy. Tên = handle (không cần @) hoặc mã kênh UC...
   youtubeChannels:
     process.env.YOUTUBE_CHANNELS ||
-    'MovieCentral:hanh-dong,HorrorCentral:kinh-di,SFCentral:vien-tuong,BarbarellaXScienceFictionMovies:vien-tuong,PizzaFlix:hai,TerrorfilmsNet1031:kinh-di,UCi8ULgKx5Mnba_Y3-6hV2FQ:chinh-kich,UCYauDsl-rswjQGpA0_-Z9Pw:hanh-dong,Kho phim Việt:chinh-kich:phim-viet,Viện phim Việt Nam:chinh-kich:phim-viet',
+    'FilmRiseMovies:hanh-dong,Popcornflix:chinh-kich,WatchMoviesNow:kinh-di,FREEMOVIESYT:chinh-kich,FreeMoviesByCONtv:chinh-kich,LionHeartFilmWorks:chinh-kich,Kho phim Việt:chinh-kich:phim-viet,Viện phim Việt Nam:chinh-kich:phim-viet',
   // Tìm phim full theo chủ đề trên YouTube (chỉ video bật giấy phép Creative Commons, cho nhúng, dài trên 60 phút).
   // Định dạng: "từ khóa:thểloại:hàng", ngăn bằng dấu phẩy.
   youtubeSearches:
