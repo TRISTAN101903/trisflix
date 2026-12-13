@@ -25,6 +25,8 @@ export const env = {
   sqliteDbPath: resolveFromRoot(process.env.SQLITE_DB_PATH, 'backend/data/trisflix.sqlite'),
   // Lấy phim công khai từ Internet Archive khi khởi động (tắt: ARCHIVE_SYNC=false)
   archiveSync: process.env.ARCHIVE_SYNC !== 'false',
+  // API Read Access Token (v4) của TMDB: dùng qua Authorization: Bearer, chỉ ở backend. ĐẶT TRONG BIẾN MÔI TRƯỜNG, KHÔNG GHI VÀO CODE.
+  tmdbReadToken: (process.env.TMDB_READ_ACCESS_TOKEN || '').trim(),
   // Khóa TMDB (miễn phí tại themoviedb.org). Có khóa thì thêm phim hot/poster/trailer từ TMDB.
   tmdbKey: (process.env.TMDB_API_KEY || '').trim(),
   // Khóa YouTube Data API (miễn phí) để lấy phim full từ các kênh phim miễn phí chính thức.

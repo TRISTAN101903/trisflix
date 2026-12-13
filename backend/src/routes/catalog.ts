@@ -1,9 +1,9 @@
 import { Router } from 'express';
 import { one } from '../db/connection.js';
 import { resolvePlayable } from '../catalog/archive.js';
-import { fetchTmdbDetail } from '../catalog/tmdb.js';
+import { fetchTmdbDetail, searchTmdb, tmdbEnabled } from '../catalog/tmdb.js';
 import { optionalAuth, type AuthedRequest } from '../middleware/auth.js';
-import { getMovieRow, homeFeed, hydrate, listGenres, listMovies, relatedMovies } from '../services/movies.js';
+import { getMovieRow, homeFeed, hydrate, listGenres, listMovies, parseExtra, relatedMovies } from '../services/movies.js';
 
 const router = Router();
 
@@ -15,11 +15,22 @@ router.get('/home', (_req, res) => {
   res.json(homeFeed());
 });
 
-router.get('/movies', (req, res) => {
+router.get('/movies', async (req, res) => {
   const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
+  const q = str(req.query.q);
+  // Tìm kiếm: hỏi thêm TMDB (kết quả được lưu lại để lần sau tìm nhanh), lỗi thì vẫn tìm trong kho như cũ
+  let alsoIds: string[] | undefined;
+  if (q && q.trim().length >= 2 && str(req.query.kind) !== 'film' && tmdbEnabled()) {
+    try {
+      alsoIds = (await searchTmdb(q)).ids;
+    } catch (err) {
+      console.warn('[TRISFLIX] Tìm TMDB lỗi:', (err as Error).message);
+    }
+  }
   res.json(
     listMovies({
-      q: str(req.query.q),
+      q,
+      alsoIds,
       genre: str(req.query.genre),
       kind: str(req.query.kind),
       sort: str(req.query.sort),
@@ -74,7 +85,10 @@ router.get('/movies/:id/source', async (req, res) => {
         res.status(404).json({ error: 'Phim này chưa có trailer.' });
         return;
       }
-      res.json({ kind: 'youtube', key: row.trailer_key });
+      // ?v=<mã video> cho phép xem teaser/clip khác của phim (chỉ nhận mã nằm trong danh sách video của phim)
+      const want = typeof req.query.v === 'string' ? req.query.v : '';
+      const listed = (parseExtra(row.extra).videos || []).some((v) => v.key === want);
+      res.json({ kind: 'youtube', key: listed ? want : row.trailer_key });
       return;
     }
     if (row.source === 'youtube') {

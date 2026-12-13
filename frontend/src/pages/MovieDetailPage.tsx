@@ -134,6 +134,44 @@ export default function MovieDetailPage() {
         </div>
       </section>
 
+      {m.credits && m.credits.cast.length > 0 && (
+        <section className="relative z-10 mt-6 px-4 md:px-12" aria-label="Diễn viên">
+          <h2 className="text-lg font-extrabold tracking-tight md:text-xl">Diễn viên</h2>
+          {m.credits.directors.length > 0 && <p className="mt-1 text-xs text-white/50">Đạo diễn: {m.credits.directors.join(', ')}</p>}
+          <div className="no-scrollbar mt-3 flex gap-4 overflow-x-auto pb-2">
+            {m.credits.cast.map((c) => (
+              <div key={`${c.name}-${c.character}`} className="w-24 shrink-0 text-center">
+                {c.photo ? (
+                  <img src={c.photo} alt={c.name} loading="lazy" className="mx-auto h-24 w-24 rounded-full bg-white/10 object-cover" />
+                ) : (
+                  <div className="mx-auto h-24 w-24 rounded-full bg-white/10" aria-hidden="true" />
+                )}
+                <p className="mt-2 text-xs font-bold leading-tight">{c.name}</p>
+                {c.character && <p className="mt-0.5 text-[11px] leading-tight text-white/45">{c.character}</p>}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {m.videos && m.videos.length > 1 && (
+        <section className="relative z-10 mt-4 px-4 md:px-12" aria-label="Video">
+          <h2 className="text-lg font-extrabold tracking-tight md:text-xl">Video</h2>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {m.videos.map((v) => (
+              <Link
+                key={v.key}
+                to={`/watch/${encodeURIComponent(m.id)}?v=${encodeURIComponent(v.key)}`}
+                className="inline-flex max-w-full items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold transition hover:border-brand hover:bg-white/10"
+              >
+                <Play size={12} fill="white" />
+                <span className="truncate">{v.name}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
       <div className="relative z-10 mt-4">
         <Carousel title="Có thể bạn cũng thích" movies={related} />
       </div>

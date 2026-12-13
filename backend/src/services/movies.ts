@@ -15,6 +15,7 @@ export interface MovieRow {
   credit: string | null;
   rating: number | null;
   trailer_key: string | null;
+  extra: string | null;
 }
 
 export interface GenreRef {
@@ -37,10 +38,23 @@ export interface MovieDto {
   /** film = xem trọn phim; trailer = chỉ có thông tin + trailer */
   kind: 'film' | 'trailer';
   trailer: boolean;
+  /** chỉ có ở trang chi tiết phim TMDB */
+  credits?: { directors: string[]; cast: { name: string; character: string; photo: string | null }[] };
+  videos?: { key: string; name: string; type: string }[];
 }
 
 export const COLS =
-  'm.id, m.title, m.year, m.overview, m.poster, m.backdrop, m.source, m.source_ref, m.runtime_min, m.popularity, m.featured, m.credit, m.rating, m.trailer_key';
+  'm.id, m.title, m.year, m.overview, m.poster, m.backdrop, m.source, m.source_ref, m.runtime_min, m.popularity, m.featured, m.credit, m.rating, m.trailer_key, m.extra';
+
+export function parseExtra(raw: string | null | undefined): Pick<MovieDto, 'credits' | 'videos'> {
+  if (!raw) return {};
+  try {
+    const d = JSON.parse(raw) as Pick<MovieDto, 'credits' | 'videos'>;
+    return { credits: d.credits, videos: d.videos };
+  } catch {
+    return {};
+  }
+}
 
 function clip(s: string, n: number): string {
   return s.length <= n ? s : `${s.slice(0, n - 1).trimEnd()}…`;
@@ -83,6 +97,7 @@ export function hydrate(rows: MovieRow[], full = false): MovieDto[] {
     rating: r.rating ? Math.round(r.rating * 10) / 10 : null,
     kind: r.source === 'tmdb' || r.source === 'itunes' ? 'trailer' : 'film',
     trailer: !!r.trailer_key || r.source === 'itunes',
+    ...(full ? parseExtra(r.extra) : {}),
   }));
 }
 
@@ -103,6 +118,8 @@ export interface ListOpts {
   genre?: string;
   kind?: string;
   sort?: string;
+  /** phim TMDB khớp từ khóa (tìm theo cả tên tiếng Anh) */
+  alsoIds?: string[];
   page: number;
   limit: number;
 }
@@ -123,10 +140,12 @@ export function listMovies(opts: ListOpts) {
   const orderParams: (string | number)[] = [];
   if (q) {
     const like = `%${escapeLike(q)}%`;
-    where.push("(m.title LIKE ? ESCAPE '\\' OR m.overview LIKE ? ESCAPE '\\')");
-    whereParams.push(like, like);
-    order = "(m.title LIKE ? ESCAPE '\\') DESC, m.popularity DESC";
-    orderParams.push(like);
+    const ids = (opts.alsoIds || []).slice(0, 60);
+    const ph = ids.map(() => '?').join(',');
+    where.push(`(m.title LIKE ? ESCAPE '\\' OR m.overview LIKE ? ESCAPE '\\'${ids.length ? ` OR m.id IN (${ph})` : ''})`);
+    whereParams.push(like, like, ...ids);
+    order = `${ids.length ? `(m.id IN (${ph})) DESC, ` : ''}(m.title LIKE ? ESCAPE '\\') DESC, m.popularity DESC`;
+    orderParams.push(...ids, like);
   } else if (opts.sort === 'title') order = 'm.title COLLATE NOCASE ASC';
   else if (opts.sort === 'year') order = 'm.year IS NULL, m.year DESC, m.popularity DESC';
 
@@ -143,6 +162,14 @@ export function listMovies(opts: ListOpts) {
 
 export function getMovieRow(id: string): MovieRow | undefined {
   return one<MovieRow>(`SELECT ${COLS} FROM movies m WHERE m.id = ? AND m.unplayable = 0`, [id]);
+}
+
+/** Lấy danh sách phim theo đúng thứ tự mã đưa vào. */
+export function moviesByIds(ids: string[]): MovieDto[] {
+  if (!ids.length) return [];
+  const rows = all<MovieRow>(`SELECT ${COLS} FROM movies m WHERE m.unplayable = 0 AND m.id IN (${ids.map(() => '?').join(',')})`, ids);
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  return hydrate(ids.map((id) => byId.get(id)).filter((r): r is MovieRow => !!r));
 }
 
 export function relatedMovies(id: string, limit = 14): MovieDto[] {
@@ -167,6 +194,7 @@ const LIST_TITLES: [string, string][] = [
   ['tmdb-trending', 'Hot tuần này'],
   ['itunes-hot', 'Phim hiện đại nổi tiếng'],
   ['tmdb-now', 'Đang chiếu rạp'],
+  ['tmdb-upcoming', 'Sắp ra mắt'],
   ['tmdb-top', 'Đánh giá cao nhất'],
   ['tmdb-popular', 'Được xem nhiều'],
 ];

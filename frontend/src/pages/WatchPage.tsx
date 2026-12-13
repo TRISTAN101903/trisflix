@@ -1,6 +1,6 @@
 import { ArrowLeft } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, errMsg } from '../api/client';
 import type { Movie, Progress } from '../api/types';
 import Player from '../components/Player';
@@ -14,6 +14,8 @@ type Source = { kind: 'video'; url: string; mime: string } | { kind: 'youtube'; 
 
 export default function WatchPage() {
   const { id = '' } = useParams();
+  const [search] = useSearchParams();
+  const videoKey = search.get('v') || '';
   const navigate = useNavigate();
   const { user } = useAuth();
   const [detail, setDetail] = useState<Detail | null>(null);
@@ -27,7 +29,7 @@ export default function WatchPage() {
     setDetail(null);
     setSource(null);
     setError('');
-    Promise.all([api<Detail>(`/movies/${encodeURIComponent(id)}`), api<Source>(`/movies/${encodeURIComponent(id)}/source`)])
+    Promise.all([api<Detail>(`/movies/${encodeURIComponent(id)}`), api<Source>(`/movies/${encodeURIComponent(id)}/source${videoKey ? `?v=${encodeURIComponent(videoKey)}` : ''}`)])
       .then(([d, s]) => {
         if (!alive) return;
         setDetail(d);
@@ -37,7 +39,7 @@ export default function WatchPage() {
     return () => {
       alive = false;
     };
-  }, [id, attempt]);
+  }, [id, attempt, videoKey]);
 
   const onProgress = useCallback(
     (position: number, duration: number) => {

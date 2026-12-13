@@ -21,6 +21,7 @@ export function getDb(): DatabaseSync {
     if (!cols.includes('rating')) db.exec('ALTER TABLE movies ADD COLUMN rating REAL');
     if (!cols.includes('trailer_key')) db.exec('ALTER TABLE movies ADD COLUMN trailer_key TEXT');
     if (!cols.includes('detail_fetched')) db.exec('ALTER TABLE movies ADD COLUMN detail_fetched INTEGER NOT NULL DEFAULT 0');
+    if (!cols.includes('extra')) db.exec('ALTER TABLE movies ADD COLUMN extra TEXT');
   }
   db.exec(SCHEMA_SQL);
   _db = db;

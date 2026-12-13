@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS movies (
   rating REAL,
   trailer_key TEXT,
   detail_fetched INTEGER NOT NULL DEFAULT 0,
+  extra TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 

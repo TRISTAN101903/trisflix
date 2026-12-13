@@ -18,6 +18,9 @@ export interface Movie {
   /** film = xem trọn phim; trailer = thông tin + trailer */
   kind: 'film' | 'trailer';
   trailer: boolean;
+  /** chỉ có ở trang chi tiết phim TMDB */
+  credits?: { directors: string[]; cast: { name: string; character: string; photo: string | null }[] };
+  videos?: { key: string; name: string; type: string }[];
 }
 
 export interface Progress {

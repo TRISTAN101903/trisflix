@@ -11,6 +11,7 @@ import { PROJECT_ROOT } from './config/env.js';
 import authRoutes from './routes/auth.js';
 import catalogRoutes from './routes/catalog.js';
 import meRoutes from './routes/me.js';
+import tmdbRoutes from './routes/tmdb.js';
 
 export function createApp() {
   const app = express();
@@ -24,6 +25,7 @@ export function createApp() {
   });
 
   app.use('/api/auth', authRoutes);
+  app.use('/api/tmdb', tmdbRoutes);
   app.use('/api', catalogRoutes);
   app.use('/api', meRoutes);
   app.use('/api', (_req, res) => {
