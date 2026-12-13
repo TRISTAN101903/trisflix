@@ -91,7 +91,8 @@ export default function WatchPage() {
       <div className="relative h-[100dvh] w-full bg-black">
         <iframe
           title={detail.movie.title}
-          src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(source.key)}?autoplay=1&rel=0&modestbranding=1&playsinline=1`}
+          src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(source.key)}?autoplay=1&rel=0&modestbranding=1&playsinline=1&origin=${encodeURIComponent(window.location.origin)}`}
+          referrerPolicy="strict-origin-when-cross-origin"
           allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
           allowFullScreen
           className="h-full w-full border-0"

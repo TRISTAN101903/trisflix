@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Footer from './components/Footer';
+import Intro from './components/Intro';
 import MobileNav from './components/MobileNav';
 import Navbar from './components/Navbar';
 import { useAuth } from './context/AuthContext';
@@ -49,6 +50,7 @@ export default function App() {
 
   return (
     <>
+      <Intro />
       <ScrollToTop />
       {!immersive && !authScreen && <Navbar />}
       <AnimatePresence mode="wait" initial={false}>

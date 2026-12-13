@@ -1,5 +1,5 @@
 /* TRISFLIX service worker: mở nhanh + chạy được như app. Không cache API và video. */
-const VERSION = 'trisflix-v1';
+const VERSION = 'trisflix-v2';
 const SHELL = ['/', '/favicon.svg', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
