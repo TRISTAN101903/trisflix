@@ -1,0 +1,103 @@
+/* Chỉ dùng transform + opacity (chạy trên bộ xử lý đồ họa) nên mượt kể cả khi trang đang tải */
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #050507;
+  animation: intro-out 0.5s ease 2.5s forwards;
+}
+.intro.closing {
+  animation: intro-out 0.25s ease forwards;
+}
+.intro-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(225, 29, 46, 0.4) 0%, rgba(225, 29, 46, 0.12) 30%, transparent 62%);
+  opacity: 0;
+  animation: intro-glow 1.4s ease-out 0.1s forwards;
+}
+.intro-word {
+  position: relative;
+  display: flex;
+  margin: 0;
+  font-size: min(13vw, 76px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: #fff;
+}
+.intro-letter {
+  display: inline-block;
+  opacity: 0;
+  transform: translate3d(-48px, 0, 0);
+  will-change: transform, opacity;
+  animation: intro-letter 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: calc(0.15s + var(--i) * 0.08s);
+}
+.intro-letter.red {
+  color: #ff2a3c;
+}
+.intro-line {
+  position: relative;
+  margin-top: 20px;
+  height: 3px;
+  width: min(56vw, 340px);
+  border-radius: 3px;
+  background: linear-gradient(90deg, #9f0f1c, #e11d2e, #ff3b4a);
+  transform: scale3d(0, 1, 1);
+  transform-origin: left center;
+  animation: intro-line 0.6s ease-out 1s forwards;
+}
+.intro-tag {
+  position: relative;
+  margin: 16px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.6);
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  animation: intro-tag 0.5s ease-out 1.35s forwards;
+}
+@keyframes intro-letter {
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes intro-line {
+  to {
+    transform: scale3d(1, 1, 1);
+  }
+}
+@keyframes intro-tag {
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes intro-glow {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes intro-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro-letter,
+  .intro-line,
+  .intro-tag {
+    animation-duration: 0.01s;
+    animation-delay: 0s;
+  }
+}

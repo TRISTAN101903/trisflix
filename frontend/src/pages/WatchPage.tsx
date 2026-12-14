@@ -1,9 +1,9 @@
-import { ArrowLeft } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, errMsg } from '../api/client';
 import type { Movie, Progress } from '../api/types';
 import Player from '../components/Player';
+import YouTubePlayer from '../components/YouTubePlayer';
 import { useAuth } from '../context/AuthContext';
 
 interface Detail {
@@ -88,26 +88,16 @@ export default function WatchPage() {
 
   if (source.kind === 'youtube') {
     return (
-      <div className="relative h-[100dvh] w-full bg-black">
-        <iframe
-          title={detail.movie.title}
-          src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(source.key)}?autoplay=1&rel=0&modestbranding=1&playsinline=1&origin=${encodeURIComponent(window.location.origin)}`}
-          referrerPolicy="strict-origin-when-cross-origin"
-          allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-          allowFullScreen
-          className="h-full w-full border-0"
-        />
-        <button
-          onClick={back}
-          aria-label="Quay lại"
-          className="absolute left-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-black/70 backdrop-blur transition hover:bg-brand"
-        >
-          <ArrowLeft size={20} />
-        </button>
-        <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/70 px-4 py-1 text-xs text-white/70">
-          {detail.movie.kind === 'film' ? 'Phim' : 'Trailer'} · {detail.movie.title}
-        </p>
-      </div>
+      <YouTubePlayer
+        key={source.key}
+        videoId={source.key}
+        title={detail.movie.title}
+        label={detail.movie.kind === 'film' ? 'Phim' : 'Trailer'}
+        startAt={detail.movie.kind === 'film' ? detail.progress?.position ?? 0 : 0}
+        trackProgress={detail.movie.kind === 'film'}
+        onBack={back}
+        onProgress={onProgress}
+      />
     );
   }
 
